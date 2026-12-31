@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HTMLビューア</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HTMLビューア">
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--ink:#1c2740;--line:#c9d0de;--go:#2453d6;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#141a28;--panel:#1e2638;--ink:#e8ecf5;--line:#38435c;--go:#4a76ee}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;flex-wrap:wrap;gap:8px;padding:10px}
+button,label{font:inherit;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
+#run{background:var(--go);border-color:var(--go);color:#fff}
+main{flex:1;display:flex;gap:10px;padding:0 10px 10px;min-height:0}
+textarea,iframe{flex:1;min-width:0;min-height:0;border:1px solid var(--line);border-radius:8px}
+textarea{resize:none;padding:12px;font:14px/1.5 ui-monospace,monospace;background:var(--panel);color:var(--ink)}
+iframe{background:#fff}
+@media(max-width:700px),(orientation:portrait){main{flex-direction:column}}
+body.full header,body.full textarea{display:none}
+body.full main{padding:0}
+#back{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));opacity:.85}
+body.full #back{display:block}
+</style>
+</head>
+<body>
+<header>
+  <label>ファイルを開く<input id="file" type="file" hidden></label>
+  <button id="paste">貼り付け</button>
+  <button id="run">実行</button>
+  <button id="full">全画面</button>
+  <button id="clear">消去</button>
+</header>
+<main>
+  <textarea id="code" placeholder="HTMLを貼り付けるか、ファイルを開いてください" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+  <iframe id="view" title="プレビュー" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+</main>
+<button id="back">編集に戻る</button>
+<script>
+const $ = id => document.getElementById(id);
+const code = $('code'), view = $('view');
+const save = () => { try { localStorage.setItem('code', code.value) } catch (e) {} };
+const run = () => { view.srcdoc = code.value; save(); };
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  code.value = await f.text();
+  e.target.value = '';
+  run();
+};
+$('paste').onclick = async () => {
+  try { code.value = await navigator.clipboard.readText(); run(); }
+  catch (e) { code.focus(); }
+};
+$('run').onclick = run;
+$('full').onclick = () => { run(); document.body.classList.add('full'); };
+$('back').onclick = () => document.body.classList.remove('full');
+$('clear').onclick = () => { code.value = ''; run(); };
+code.oninput = save;
+try { code.value = localStorage.getItem('code') || ''; } catch (e) {}
+if (code.value) run();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
